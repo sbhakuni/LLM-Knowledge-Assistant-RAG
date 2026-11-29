@@ -5,6 +5,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 DOCS_DIR = "data/docs"
+# Point CODE_DIR at your real repo (outside this one) so no code is copied or committed
+CODE_DIR = os.getenv("CODE_DIR", "data/code")
+CODE_EXTS = {".py", ".sql", ".properties", ".yml", ".yaml"}
+CODE_SKIP_DIRS = {".git", "node_modules", "target", "build", "dist", ".venv", "__pycache__", ".idea"}
+MAX_CODE_LINES = 60
+MAX_CODE_FILE_BYTES = 500_000
 SOURCES_FILE = "data/sources.json"
 CHROMA_DIR = "storage/chroma"
 COLLECTION = "knowledge_base"

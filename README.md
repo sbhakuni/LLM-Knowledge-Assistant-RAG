@@ -1,6 +1,6 @@
 # LLM Knowledge Assistant (RAG)
 
-Small RAG assistant that answers developer and production-support questions from technical docs, with citations.
+Small RAG assistant that answers developer and production-support questions from calculation engine (code base), technical docs, with citations.
 
 ## Quick start
 ```bash
@@ -20,6 +20,11 @@ python eval.py                  # retrieval quality: Recall@5 and MRR on eval/qu
 - Add your own Markdown files under `data/docs/<doc_type>/` (e.g. `runbooks/`, `troubleshooting/`).
 - Add more public pages to `data/sources.json` and re-run `fetch_docs.py`.
 - Run `ingest.py` again: unchanged files are skipped, edited or deleted files are re-indexed or removed.
+
+## Indexing source code
+Set `CODE_DIR` to your repo (e.g. `CODE_DIR=~/work/risk-engine python ingest.py`); the code is read in place, never copied.
+Python files are split per function/method automatically (no labels needed); `.yml`, `.yaml`, `.properties` and `.sql` are split into line blocks.
+Answers cite the file and line range. A small sample engine lives in `data/code/sample-risk-engine/`.
 
 ## Layout
 `fetch_docs.py` (download) -> `ingest.py` (chunk by heading, embed, store in Chroma) -> `rag.py` (retrieve, prompt, LLM) -> `ask.py` (CLI).

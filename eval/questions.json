@@ -14,5 +14,11 @@
   {"question": "How do I roll back a bad QA deployment?",
    "expected_source": "runbooks/deploy-risk-calc-to-qa.md"},
   {"question": "Connection is not available, request timed out in HikariPool-1",
-   "expected_source": "troubleshooting/risk-calc-timeout.md"}
+   "expected_source": "troubleshooting/risk-calc-timeout.md"},
+  {"question": "Which filters exclude a trade from the exposure calculation?",
+   "expected_source": "code:sample-risk-engine/exposure.py"},
+  {"question": "How is potential future exposure (PFE) calculated?",
+   "expected_source": "code:sample-risk-engine/exposure.py"},
+  {"question": "How are trades netted within a netting set?",
+   "expected_source": "code:sample-risk-engine/exposure.py"}
 ]
