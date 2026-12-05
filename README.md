@@ -27,4 +27,4 @@ Python files are split per function/method automatically (no labels needed); `.y
 Answers cite the file and line range. A small sample engine lives in `data/code/sample-risk-engine/`.
 
 ## Layout
-`fetch_docs.py` (download) -> `ingest.py` (chunk by heading, embed, store in Chroma) -> `rag.py` (retrieve, prompt, LLM) -> `ask.py` (CLI).
+`fetch_docs.py` (download) -> `ingest.py` (chunk by heading, embed, store in Chroma) -> `rag.py` (hybrid retrieve: vector + BM25 keyword, max 2 chunks per source; prompt; LLM) -> `ask.py` (CLI).

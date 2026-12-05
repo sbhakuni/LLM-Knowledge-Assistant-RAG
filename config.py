@@ -17,6 +17,8 @@ COLLECTION = "knowledge_base"
 EMBED_MODEL = "BAAI/bge-small-en-v1.5"
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 TOP_K = 5
+CANDIDATES = 20
+MAX_PER_SOURCE = 2
 MAX_CHUNK_CHARS = 1500
 
 LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4o-mini")
