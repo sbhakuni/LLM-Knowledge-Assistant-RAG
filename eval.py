@@ -7,10 +7,12 @@ from rag import search
 
 
 def main():
+    hybrid = "--vector-only" not in sys.argv
+    print(f"Mode: {'hybrid' if hybrid else 'vector only'}\n")
     cases = json.load(open("eval/questions.json"))
     passed, reciprocal = 0, 0.0
     for c in cases:
-        sources = [h["source"] for h in search(c["question"])]
+        sources = [h["source"] for h in search(c["question"], hybrid=hybrid)]
         rank = sources.index(c["expected_source"]) + 1 if c["expected_source"] in sources else None
         passed += rank is not None
         reciprocal += 1 / rank if rank else 0

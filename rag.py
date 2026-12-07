@@ -41,18 +41,20 @@ def keyword_index():
     return data["ids"], data["metadatas"], BM25Okapi([tokenize(t) for t in texts])
 
 
-def search(query, k=TOP_K, doc_type=None):
+def search(query, k=TOP_K, doc_type=None, hybrid=True):
     """Hybrid search: vector and BM25 rankings merged with reciprocal rank fusion."""
     q = get_model().encode(QUERY_PREFIX + query, normalize_embeddings=True)
     col = get_collection()
     where = {"doc_type": doc_type} if doc_type else None
     vec_ids = col.query(query_embeddings=[q.tolist()], n_results=CANDIDATES, where=where)["ids"][0]
 
-    ids, metas, bm25 = keyword_index()
-    scores = bm25.get_scores(tokenize(query))
-    ranked = sorted(range(len(ids)), key=lambda i: -scores[i])
-    kw_ids = [ids[i] for i in ranked
-              if scores[i] > 0 and (not doc_type or metas[i]["doc_type"] == doc_type)][:CANDIDATES]
+    kw_ids = []
+    if hybrid:
+        ids, metas, bm25 = keyword_index()
+        scores = bm25.get_scores(tokenize(query))
+        ranked = sorted(range(len(ids)), key=lambda i: -scores[i])
+        kw_ids = [ids[i] for i in ranked
+                  if scores[i] > 0 and (not doc_type or metas[i]["doc_type"] == doc_type)][:CANDIDATES]
 
     fused = defaultdict(float)
     for ranking in (vec_ids, kw_ids):

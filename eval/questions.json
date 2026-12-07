@@ -20,5 +20,17 @@
   {"question": "How is potential future exposure (PFE) calculated?",
    "expected_source": "code:sample-risk-engine/exposure.py"},
   {"question": "How are trades netted within a netting set?",
-   "expected_source": "code:sample-risk-engine/exposure.py"}
+   "expected_source": "code:sample-risk-engine/exposure.py"},
+  {"question": "ERR_RISK_503",
+   "expected_source": "errors/risk-calc-error-codes.md"},
+  {"question": "ERR_RISK_400",
+   "expected_source": "errors/risk-calc-error-codes.md"},
+  {"question": "CPTY_EXPOSURE_DAILY",
+   "expected_source": "database/exposure-tables.md"},
+  {"question": "pricing.client.timeout-seconds",
+   "expected_source": "architecture/risk-calc-service.md"},
+  {"question": "is_eligible",
+   "expected_source": "code:sample-risk-engine/exposure.py"},
+  {"question": "risk-calc/deploy-prod",
+   "expected_source": "runbooks/deploy-risk-calc-to-qa.md"}
 ]
