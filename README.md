@@ -1,6 +1,71 @@
 # LLM Knowledge Assistant (RAG)
 
-Small RAG assistant that answers developer and production-support questions from calculation engine (code base), technical docs, with citations.
+An LLM-powered assistant that answers developer and production-support questions from technical documentation, runbooks, incident history and calculation-engine source code. It uses retrieval-augmented generation (RAG) with hybrid vector and keyword search, and ships as a FastAPI service with a small chat page that can be embedded in an existing internal platform.
+
+> **Status:** working prototype, built on public documentation and a small fictional risk-calculation service. It is designed to run on a company's own docs and code, but it has not been deployed to real users.
+
+## The problem
+Engineers, QA and business users lose time searching wikis, runbooks and code to answer questions such as:
+- "Why does the risk calculation service fail with a timeout error?"
+- "How do I deploy the service to QA?"
+- "Which table holds counterparty exposure data?"
+- "Which filters exclude a trade from the exposure calculation, and how is the exposure derived?"
+
+This project retrieves the relevant passages and has an LLM answer from them, so answers stay grounded in the team's own material, with the sources shown.
+
+## How it works
+```mermaid
+flowchart LR
+  A[Docs: runbooks, architecture, errors, postmortems] --> I[Incremental ingestion]
+  B[Source code] --> I
+  I --> D[(Chroma vector index)]
+  Q[User question] --> S[Hybrid search: vectors + BM25]
+  D --> S
+  S --> L[LLM writes the answer from the retrieved passages]
+  L --> R[Answer + sources]
+  R --> UI[Chat page / REST API]
+```
+The LLM is never trained on your data. Knowledge lives in the index, so updating a document or a code file only means re-indexing that file.
+
+## Key features
+- **Hybrid retrieval:** dense embeddings for meaning plus BM25 for exact terms (error codes, table names, function names), merged with reciprocal rank fusion, with a per-source cap so one long document can't crowd out the rest.
+- **Source code understanding:** Python files are split per function and method automatically (no manual labelling) and indexed with file and line ranges; config files are indexed too.
+- **Incremental indexing:** file hashes decide what to re-index, so updates are quick and deleted files disappear from the index.
+- **Grounded answers:** the prompt limits the model to the retrieved context and tells it to say when the documentation doesn't contain the answer.
+- **Embeddable chat and API:** a FastAPI service (`/ask`, `/health`) and a single-page chat UI with a doc-type filter.
+- **Private by design:** embeddings run locally, the LLM can be OpenAI or a local model through Ollama, and code is read in place, never copied.
+
+## Tech stack
+PytProject layout
+```
+fetch_docs.py   download public docs listed in data/sources.json
+ingest.py       chunk docs and code, embed, store in Chroma (incremental)
+rag.py          hybrid retrieval, prompt, LLM call
+api.py          FastAPI service: /ask, /health, chat page
+web/index.html  embeddable chat page
+ask.py          command-line interface
+eval.py         retrieval evaluation
+data/docs/      documents by type (runbooks, errors, database, ...)
+data/code/      sample risk-calculation engine
+```
+
+## Evaluation
+`python eval.py` runs 17 questions against the index and checks that the right source file appears in the top 5 results. On the sample data, hybrid search reaches 100% Recall@5 with MRR 0.93, against 0.91 for vector-only. This is a small, self-written test set on sample documents, so treat it as a regression check, not a production accuracy figure.
+
+## Roadmap
+- Refusal threshold: skip the LLM when nothing relevant is found.
+- User roles and permission-aware retrieval.
+- LLM-generated summaries and a call graph for large, convoluted calculation code.
+- Run records, so the assistant can explain a specific result (filters and parameters used).
+- Feedback buttons and logging.
+- Connectors for Confluence, Jira and Git; Docker and CI
+## Example questions it handles
+| Question | Answered from |
+|---|---|
+| Why does the risk calculation service fail with a timeout error? | Troubleshooting guide, error codes, postmortem |
+| How do I deploy the service to QA? | Deployment runbook |
+| Which table contains counterparty exposure data? | Database docs |
+| How is potential future exposure calculated? | Source code |
 
 ## Quick start
 ```bash
