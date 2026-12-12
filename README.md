@@ -17,6 +17,15 @@ python eval.py                  # retrieval quality: Recall@5 and MRR on eval/qu
 python eval.py --vector-only    # same, without keyword search, to compare
 ```
 
+## Web chat and API
+```bash
+uvicorn api:app --port 8000     # then open http://localhost:8000
+```
+- `GET /` is a small chat page that can be embedded in another tool (for example in an iframe).
+- `POST /ask` takes `{"question": "...", "doc_type": "runbooks"}` (`doc_type` optional) and returns the answer plus sources.
+- `GET /health` reports the number of indexed chunks.
+- Without an LLM configured, `/ask` returns the matching passages only.
+
 ## Updating docs
 - Add your own Markdown files under `data/docs/<doc_type>/` (e.g. `runbooks/`, `troubleshooting/`).
 - Add more public pages to `data/sources.json` and re-run `fetch_docs.py`.

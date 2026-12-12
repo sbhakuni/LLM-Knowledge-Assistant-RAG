@@ -1,0 +1,62 @@
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from config import LLM_API_KEY, LLM_BASE_URL
+from rag import answer, search
+from store import get_collection, get_model
+
+log = logging.getLogger("api")
+WEB_DIR = Path(__file__).parent / "web"
+
+
+@asynccontextmanager
+async def lifespan(app):
+    get_model()  # load the embedding model once, not on the first request
+    yield
+
+
+app = FastAPI(title="Knowledge Assistant", lifespan=lifespan)
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    doc_type: str | None = Field(default=None, pattern=r"^[a-z0-9_-]{1,30}$")
+
+
+def to_source(hit):
+    return {"source": hit["source"], "section": hit["section"], "url": hit["url"],
+            "snippet": hit["text"][:300]}
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "chunks": get_collection().count()}
+
+
+@app.post("/ask")
+def ask(body: Question):
+    if get_collection().count() == 0:
+        raise HTTPException(503, "The index is empty. Run ingest.py first.")
+
+    if not (LLM_API_KEY or LLM_BASE_URL):
+        hits = search(body.question, doc_type=body.doc_type)
+        return {"answer": None,
+                "note": "No LLM configured, showing the matching passages only.",
+                "sources": [to_source(h) for h in hits]}
+
+    try:
+        text, hits = answer(body.question, body.doc_type)
+    except Exception as e:
+        log.exception("LLM request failed")
+        raise HTTPException(502, "The language model request failed.") from e
+    return {"answer": text, "note": None, "sources": [to_source(h) for h in hits]}
+
+
+@app.get("/")
+def index():
+    return FileResponse(WEB_DIR / "index.html")
