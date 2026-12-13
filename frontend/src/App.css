@@ -1,0 +1,147 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1d2330;
+  background: #f5f6f8;
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.app-header h1 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.filter {
+  font-size: 14px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.chat-window {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+
+.msg {
+  padding: 10px 14px;
+  border-radius: 10px;
+  line-height: 1.45;
+  max-width: 90%;
+}
+
+.msg-text {
+  white-space: pre-wrap;
+}
+
+.msg.user {
+  align-self: flex-end;
+  background: #2457d6;
+  color: #fff;
+}
+
+.msg.assistant {
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid #dde1e8;
+}
+
+.msg.error {
+  border-color: #d64545;
+  color: #a12626;
+}
+
+.sources {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #4b5565;
+}
+
+.sources-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.sources pre {
+  white-space: pre-wrap;
+  background: #f0f2f6;
+  padding: 8px;
+  border-radius: 6px;
+  margin: 4px 0 8px;
+  font-size: 12px;
+}
+
+.examples {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.examples p {
+  margin: 0;
+  color: #4b5565;
+}
+
+.example {
+  text-align: left;
+  background: #fff;
+  border: 1px solid #c5cbd6;
+  color: #1d2330;
+}
+
+.chat-input {
+  display: flex;
+  gap: 8px;
+}
+
+.chat-input input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #c5cbd6;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+button {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #2457d6;
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #9aa8cc;
+  cursor: default;
+}
+
+.example:disabled {
+  background: #fff;
+  color: #9aa1ad;
+}

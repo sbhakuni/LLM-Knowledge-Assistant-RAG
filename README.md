@@ -1,6 +1,6 @@
 # LLM Knowledge Assistant (RAG)
 
-An LLM-powered assistant that answers developer and production-support questions from technical documentation, runbooks, incident history and calculation-engine source code. It uses retrieval-augmented generation (RAG) with hybrid vector and keyword search, and ships as a FastAPI service with a small chat page that can be embedded in an existing internal platform.
+An LLM-powered assistant that answers developer and production-support questions from technical documentation, runbooks, incident history and calculation-engine source code. It uses retrieval-augmented generation (RAG) with hybrid vector and keyword search, and ships as a FastAPI service with a React chat app that can be embedded in an existing internal platform.
 
 > **Status:** working prototype, built on public documentation and a small fictional risk-calculation service. It is designed to run on a company's own docs and code, but it has not been deployed to real users.
 
@@ -23,7 +23,7 @@ flowchart LR
   D --> S
   S --> L[LLM writes the answer from the retrieved passages]
   L --> R[Answer + sources]
-  R --> UI[Chat page / REST API]
+  R --> UI[React chat app / REST API]
 ```
 The LLM is never trained on your data. Knowledge lives in the index, so updating a document or a code file only means re-indexing that file.
 
@@ -32,33 +32,12 @@ The LLM is never trained on your data. Knowledge lives in the index, so updating
 - **Source code understanding:** Python files are split per function and method automatically (no manual labelling) and indexed with file and line ranges; config files are indexed too.
 - **Incremental indexing:** file hashes decide what to re-index, so updates are quick and deleted files disappear from the index.
 - **Grounded answers:** the prompt limits the model to the retrieved context and tells it to say when the documentation doesn't contain the answer.
-- **Embeddable chat and API:** a FastAPI service (`/ask`, `/health`) and a single-page chat UI with a doc-type filter.
+- **Embeddable chat and API:** a FastAPI service (`/ask`, `/health`) and a React and TypeScript chat app with a doc-type filter, expandable sources and example questions.
 - **Private by design:** embeddings run locally, the LLM can be OpenAI or a local model through Ollama, and code is read in place, never copied.
 
 ## Tech stack
-PytProject layout
-```
-fetch_docs.py   download public docs listed in data/sources.json
-ingest.py       chunk docs and code, embed, store in Chroma (incremental)
-rag.py          hybrid retrieval, prompt, LLM call
-api.py          FastAPI service: /ask, /health, chat page
-web/index.html  embeddable chat page
-ask.py          command-line interface
-eval.py         retrieval evaluation
-data/docs/      documents by type (runbooks, errors, database, ...)
-data/code/      sample risk-calculation engine
-```
+Python, FastAPI, ChromaDB, sentence-transformers (`bge-small-en-v1.5`), rank-bm25, OpenAI-compatible LLM API (OpenAI or Ollama), React, TypeScript and Vite for the chat UI, BeautifulSoup and markdownify for the doc downloader.
 
-## Evaluation
-`python eval.py` runs 17 questions against the index and checks that the right source file appears in the top 5 results. On the sample data, hybrid search reaches 100% Recall@5 with MRR 0.93, against 0.91 for vector-only. This is a small, self-written test set on sample documents, so treat it as a regression check, not a production accuracy figure.
-
-## Roadmap
-- Refusal threshold: skip the LLM when nothing relevant is found.
-- User roles and permission-aware retrieval.
-- LLM-generated summaries and a call graph for large, convoluted calculation code.
-- Run records, so the assistant can explain a specific result (filters and parameters used).
-- Feedback buttons and logging.
-- Connectors for Confluence, Jira and Git; Docker and CI
 ## Example questions it handles
 | Question | Answered from |
 |---|---|
@@ -84,12 +63,15 @@ python eval.py --vector-only    # same, without keyword search, to compare
 
 ## Web chat and API
 ```bash
-uvicorn api:app --port 8000     # then open http://localhost:8000
+cd frontend && npm install && npm run build && cd ..   # build the React app once
+uvicorn api:app --port 8000                            # then open http://localhost:8000
 ```
-- `GET /` is a small chat page that can be embedded in another tool (for example in an iframe).
+- `GET /` serves the React chat app, or a plain HTML fallback if the app isn't built. It can be embedded in another tool, for example in an iframe.
 - `POST /ask` takes `{"question": "...", "doc_type": "runbooks"}` (`doc_type` optional) and returns the answer plus sources.
 - `GET /health` reports the number of indexed chunks.
 - Without an LLM configured, `/ask` returns the matching passages only.
+
+For UI development, run the API on port 8000 and `npm run dev` in `frontend/`; Vite proxies API calls to it.
 
 ## Updating docs
 - Add your own Markdown files under `data/docs/<doc_type>/` (e.g. `runbooks/`, `troubleshooting/`).
@@ -101,5 +83,27 @@ Set `CODE_DIR` to your repo (e.g. `CODE_DIR=~/work/risk-engine python ingest.py`
 Python files are split per function/method automatically (no labels needed); `.yml`, `.yaml`, `.properties` and `.sql` are split into line blocks.
 Answers cite the file and line range. A small sample engine lives in `data/code/sample-risk-engine/`.
 
-## Layout
-`fetch_docs.py` (download) -> `ingest.py` (chunk by heading, embed, store in Chroma) -> `rag.py` (hybrid retrieve: vector + BM25 keyword, max 2 chunks per source; prompt; LLM) -> `ask.py` (CLI).
+## Project layout
+```
+fetch_docs.py   download public docs listed in data/sources.json
+ingest.py       chunk docs and code, embed, store in Chroma (incremental)
+rag.py          hybrid retrieval, prompt, LLM call
+api.py          FastAPI service: /ask, /health, serves the chat app
+frontend/       React + TypeScript chat app (Vite)
+web/index.html  plain HTML chat page, used if the React app isn't built
+ask.py          command-line interface
+eval.py         retrieval evaluation
+data/docs/      documents by type (runbooks, errors, database, ...)
+data/code/      sample risk-calculation engine
+```
+
+## Evaluation
+`python eval.py` runs 17 questions against the index and checks that the right source file appears in the top 5 results. On the sample data, hybrid search reaches 100% Recall@5 with MRR 0.93, against 0.91 for vector-only. This is a small, self-written test set on sample documents, so treat it as a regression check, not a production accuracy figure.
+
+## Roadmap
+- Refusal threshold: skip the LLM when nothing relevant is found.
+- User roles and permission-aware retrieval.
+- LLM-generated summaries and a call graph for large, convoluted calculation code.
+- Run records, so the assistant can explain a specific result (filters and parameters used).
+- Feedback buttons and logging.
+- Connectors for Confluence, Jira and Git; Docker and CI.

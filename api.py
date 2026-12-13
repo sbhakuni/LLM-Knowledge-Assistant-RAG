@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from config import LLM_API_KEY, LLM_BASE_URL
@@ -12,6 +13,7 @@ from store import get_collection, get_model
 
 log = logging.getLogger("api")
 WEB_DIR = Path(__file__).parent / "web"
+DIST_DIR = Path(__file__).parent / "frontend" / "dist"
 
 
 @asynccontextmanager
@@ -57,6 +59,12 @@ def ask(body: Question):
     return {"answer": text, "note": None, "sources": [to_source(h) for h in hits]}
 
 
+if (DIST_DIR / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=DIST_DIR / "assets"), name="assets")
+
+
 @app.get("/")
 def index():
-    return FileResponse(WEB_DIR / "index.html")
+    # Serve the React build when it exists, otherwise the plain HTML fallback.
+    built = DIST_DIR / "index.html"
+    return FileResponse(built if built.exists() else WEB_DIR / "index.html")
