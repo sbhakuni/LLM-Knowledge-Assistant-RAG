@@ -19,6 +19,8 @@ QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 TOP_K = 5
 CANDIDATES = 20
 MAX_PER_SOURCE = 2
+# Best-match cosine distance above this means nothing relevant was found (in-scope max 0.29, out-of-scope min 0.38)
+MAX_DISTANCE = 0.33
 MAX_CHUNK_CHARS = 1500
 
 LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4o-mini")

@@ -31,7 +31,7 @@ The LLM is never trained on your data. Knowledge lives in the index, so updating
 - **Hybrid retrieval:** dense embeddings for meaning plus BM25 for exact terms (error codes, table names, function names), merged with reciprocal rank fusion, with a per-source cap so one long document can't crowd out the rest.
 - **Source code understanding:** Python files are split per function and method automatically (no manual labelling) and indexed with file and line ranges; config files are indexed too.
 - **Incremental indexing:** file hashes decide what to re-index, so updates are quick and deleted files disappear from the index.
-- **Grounded answers:** the prompt limits the model to the retrieved context and tells it to say when the documentation doesn't contain the answer.
+- **Grounded answers:** the prompt limits the model to the retrieved context and tells it to say when the documentation doesn't contain the answer. A relevance threshold on the best match skips the LLM entirely for out-of-scope questions, which saves cost and avoids made-up answers.
 - **Embeddable chat and API:** a FastAPI service (`/ask`, `/health`) and a React and TypeScript chat app with a doc-type filter, expandable sources and example questions.
 - **Private by design:** embeddings run locally, the LLM can be OpenAI or a local model through Ollama, and code is read in place, never copied.
 
@@ -100,8 +100,9 @@ data/code/      sample risk-calculation engine
 ## Evaluation
 `python eval.py` runs 17 questions against the index and checks that the right source file appears in the top 5 results. On the sample data, hybrid search reaches 100% Recall@5 with MRR 0.93, against 0.91 for vector-only. This is a small, self-written test set on sample documents, so treat it as a regression check, not a production accuracy figure.
 
+It also checks the refusal threshold: 8 out-of-scope questions (`eval/out_of_scope.json`) must be refused and none of the 17 in-scope questions may be. The threshold (`MAX_DISTANCE` in `config.py`) was set from measured distances, so re-check it if you change the embedding model or the documents.
+
 ## Roadmap
-- Refusal threshold: skip the LLM when nothing relevant is found.
 - User roles and permission-aware retrieval.
 - LLM-generated summaries and a call graph for large, convoluted calculation code.
 - Run records, so the assistant can explain a specific result (filters and parameters used).

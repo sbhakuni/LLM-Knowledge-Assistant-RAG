@@ -6,11 +6,12 @@ import numpy as np
 from openai import OpenAI
 from rank_bm25 import BM25Okapi
 
-from config import (CANDIDATES, LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, MAX_PER_SOURCE,
-                    QUERY_PREFIX, TOP_K)
+from config import (CANDIDATES, LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, MAX_DISTANCE,
+                    MAX_PER_SOURCE, QUERY_PREFIX, TOP_K)
 from store import get_collection, get_model
 
 RRF_K = 60
+REFUSAL = "I couldn't find this in the documentation."
 
 SYSTEM = """You are a developer and production-support assistant.
 Answer ONLY from the provided context and cite sources like [1], [2].
@@ -79,8 +80,14 @@ def search(query, k=TOP_K, doc_type=None, hybrid=True):
             for i in top]
 
 
+def is_relevant(hits):
+    return bool(hits) and min(h["distance"] for h in hits) <= MAX_DISTANCE
+
+
 def answer(question, doc_type=None):
     hits = search(question, doc_type=doc_type)
+    if not is_relevant(hits):
+        return REFUSAL, []
     context = "\n\n".join(
         f"[{n}] ({h['source']} > {h['section']})\n{h['text']}" for n, h in enumerate(hits, 1)
     )
