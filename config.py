@@ -13,6 +13,7 @@ MAX_CODE_LINES = 60
 MAX_CODE_FILE_BYTES = 500_000
 SOURCES_FILE = "data/sources.json"
 CHROMA_DIR = "storage/chroma"
+LOG_DIR = "storage/logs"
 COLLECTION = "knowledge_base"
 EMBED_MODEL = "BAAI/bge-small-en-v1.5"
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "

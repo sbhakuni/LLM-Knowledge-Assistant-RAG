@@ -1,14 +1,18 @@
 import logging
+import time
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import usage_log
 from config import LLM_API_KEY, LLM_BASE_URL
-from rag import answer, search
+from rag import REFUSAL, answer, is_relevant, search
 from store import get_collection, get_model
 
 log = logging.getLogger("api")
@@ -30,9 +34,23 @@ class Question(BaseModel):
     doc_type: str | None = Field(default=None, pattern=r"^[a-z0-9_-]{1,30}$")
 
 
+class Feedback(BaseModel):
+    id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    rating: Literal["up", "down"]
+
+
 def to_source(hit):
     return {"source": hit["source"], "section": hit["section"], "url": hit["url"],
             "snippet": hit["text"][:300]}
+
+
+def log_query(query_id, body, hits, refused, started):
+    # Only the question and the top source are stored, never the answer text.
+    usage_log.write("queries.jsonl", {
+        "id": query_id, "question": body.question, "doc_type": body.doc_type,
+        "refused": refused, "top_source": hits[0]["source"] if hits else None,
+        "latency_ms": round((time.perf_counter() - started) * 1000),
+    })
 
 
 @app.get("/health")
@@ -44,10 +62,12 @@ def health():
 def ask(body: Question):
     if get_collection().count() == 0:
         raise HTTPException(503, "The index is empty. Run ingest.py first.")
+    started, query_id = time.perf_counter(), uuid.uuid4().hex
 
     if not (LLM_API_KEY or LLM_BASE_URL):
         hits = search(body.question, doc_type=body.doc_type)
-        return {"answer": None,
+        log_query(query_id, body, hits, not is_relevant(hits), started)
+        return {"id": query_id, "answer": None,
                 "note": "No LLM configured, showing the matching passages only.",
                 "sources": [to_source(h) for h in hits]}
 
@@ -56,7 +76,14 @@ def ask(body: Question):
     except Exception as e:
         log.exception("LLM request failed")
         raise HTTPException(502, "The language model request failed.") from e
-    return {"answer": text, "note": None, "sources": [to_source(h) for h in hits]}
+    log_query(query_id, body, hits, text == REFUSAL, started)
+    return {"id": query_id, "answer": text, "note": None, "sources": [to_source(h) for h in hits]}
+
+
+@app.post("/feedback")
+def feedback(body: Feedback):
+    usage_log.write("feedback.jsonl", {"id": body.id, "rating": body.rating})
+    return {"status": "ok"}
 
 
 if (DIST_DIR / "assets").is_dir():

@@ -20,7 +20,7 @@ export default function App() {
       const data = await ask(question, docType);
       setMessages((m) => [
         ...m,
-        { id: nextId++, role: "assistant", text: data.answer ?? data.note ?? "", sources: data.sources },
+        { id: nextId++, role: "assistant", text: data.answer ?? data.note ?? "", sources: data.sources, queryId: data.id },
       ]);
     } catch (e) {
       const text = e instanceof Error ? e.message : "Request failed";

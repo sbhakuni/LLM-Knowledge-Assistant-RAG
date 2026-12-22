@@ -12,3 +12,12 @@ export async function ask(question: string, docType: string): Promise<AskRespons
   }
   return res.json();
 }
+
+export async function sendFeedback(id: string, rating: "up" | "down"): Promise<void> {
+  const res = await fetch("/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, rating }),
+  });
+  if (!res.ok) throw new Error("Could not save feedback");
+}

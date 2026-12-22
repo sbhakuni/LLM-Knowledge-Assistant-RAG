@@ -6,6 +6,7 @@ export interface Source {
 }
 
 export interface AskResponse {
+  id: string;
   answer: string | null;
   note: string | null;
   sources: Source[];
@@ -16,5 +17,6 @@ export interface Message {
   role: "user" | "assistant";
   text: string;
   sources?: Source[];
+  queryId?: string;
   error?: boolean;
 }

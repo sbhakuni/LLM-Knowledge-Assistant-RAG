@@ -34,6 +34,7 @@ The LLM is never trained on your data. Knowledge lives in the index, so updating
 - **Grounded answers:** the prompt limits the model to the retrieved context and tells it to say when the documentation doesn't contain the answer. A relevance threshold on the best match skips the LLM entirely for out-of-scope questions, which saves cost and avoids made-up answers.
 - **Embeddable chat and API:** a FastAPI service (`/ask`, `/health`) and a React and TypeScript chat app with a doc-type filter, expandable sources and example questions.
 - **Private by design:** embeddings run locally, the LLM can be OpenAI or a local model through Ollama, and code is read in place, never copied.
+- **Usage logging and feedback:** every question is logged locally (question, top source, refused or not, latency) and users can rate answers with thumbs up or down. `python report.py` lists the unanswered questions and downvoted answers, which shows where documentation is missing.
 
 ## Tech stack
 Python, FastAPI, ChromaDB, sentence-transformers (`bge-small-en-v1.5`), rank-bm25, OpenAI-compatible LLM API (OpenAI or Ollama), React, TypeScript and Vite for the chat UI, BeautifulSoup and markdownify for the doc downloader.
@@ -59,6 +60,7 @@ python ask.py --no-llm "..."    # retrieval only, no LLM key needed
 python ask.py --type jenkins    # interactive mode, filtered by doc type
 python eval.py                  # retrieval quality: Recall@5 and MRR on eval/questions.json
 python eval.py --vector-only    # same, without keyword search, to compare
+python report.py                # usage report from the logs: unanswered questions, feedback
 ```
 
 ## Web chat and API
@@ -69,7 +71,9 @@ uvicorn api:app --port 8000                            # then open http://localh
 - `GET /` serves the React chat app, or a plain HTML fallback if the app isn't built. It can be embedded in another tool, for example in an iframe.
 - `POST /ask` takes `{"question": "...", "doc_type": "runbooks"}` (`doc_type` optional) and returns the answer plus sources.
 - `GET /health` reports the number of indexed chunks.
+- `POST /feedback` takes `{"id": "<id from /ask>", "rating": "up" | "down"}`.
 - Without an LLM configured, `/ask` returns the matching passages only.
+- Logs are written to `storage/logs/` (git-ignored). They contain the questions users ask but never the answers, so treat them as potentially sensitive.
 
 For UI development, run the API on port 8000 and `npm run dev` in `frontend/`; Vite proxies API calls to it.
 
@@ -88,7 +92,9 @@ Answers cite the file and line range. A small sample engine lives in `data/code/
 fetch_docs.py   download public docs listed in data/sources.json
 ingest.py       chunk docs and code, embed, store in Chroma (incremental)
 rag.py          hybrid retrieval, prompt, LLM call
-api.py          FastAPI service: /ask, /health, serves the chat app
+api.py          FastAPI service: /ask, /feedback, /health, serves the chat app
+usage_log.py    append-only JSONL logs for questions and feedback
+report.py       usage report: refusal rate, unanswered questions, thumbs down
 frontend/       React + TypeScript chat app (Vite)
 web/index.html  plain HTML chat page, used if the React app isn't built
 ask.py          command-line interface
@@ -106,5 +112,4 @@ It also checks the refusal threshold: 8 out-of-scope questions (`eval/out_of_sco
 - User roles and permission-aware retrieval.
 - LLM-generated summaries and a call graph for large, convoluted calculation code.
 - Run records, so the assistant can explain a specific result (filters and parameters used).
-- Feedback buttons and logging.
 - Connectors for Confluence, Jira and Git; Docker and CI.

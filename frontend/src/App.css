@@ -145,3 +145,22 @@ button:disabled {
   background: #fff;
   color: #9aa1ad;
 }
+
+.feedback {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #4b5565;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.thumb {
+  padding: 2px 8px;
+  background: #f0f2f6;
+  font-size: 14px;
+}
+
+.feedback-error {
+  color: #a12626;
+}

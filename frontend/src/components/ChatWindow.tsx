@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Message } from "../types";
+import Feedback from "./Feedback";
 import SourceList from "./SourceList";
 
 const EXAMPLES = [
@@ -38,6 +39,7 @@ export default function ChatWindow({ messages, loading, onExample }: Props) {
         <div key={m.id} className={`msg ${m.role}${m.error ? " error" : ""}`}>
           <div className="msg-text">{m.text}</div>
           {m.sources && <SourceList sources={m.sources} />}
+          {m.queryId && <Feedback queryId={m.queryId} />}
         </div>
       ))}
       {loading && <div className="msg assistant">Searching...</div>}
